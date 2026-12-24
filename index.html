@@ -69,13 +69,13 @@ async function sync(){
  }catch(e){d.dirty=true;store();$('state').textContent='জমা হয়নি, ফোনে রাখা আছে। আবার চেষ্টা করুন।'}
  busy=false;draw();if(again)sync();
 }
-function form(){const t=$('type').value;$('cat').hidden=t!=='খরচ';$('note').placeholder=t.startsWith('ধার')?'কার সাথে? (নাম)':'কিসের জন্য?'}
+function form(){const t=$('type').value;$('cat').hidden=t!=='খরচ';$('note').placeholder=t.startsWith('ধার')?'কার সাথে? (নাম)':'কিসের জন্য? (না লিখলেও হবে)'}
 function total(l){const o={i:0,e:0,c:{}};l.forEach(x=>{if(x.t==='আয়')o.i+=x.a;if(x.t==='খরচ'){o.e+=x.a;o.c[x.c]=(o.c[x.c]||0)+x.a}});return o}
 const sum=o=>'আয় ৳'+r2(o.i)+' | খরচ ৳'+r2(o.e);
 function month(box,key,list){
  const l=list.filter(x=>x.d.startsWith(key)),m=total(l),b=el(box,'','box');el(b,key+': '+sum(m));
  Object.entries(m.c).forEach(([c,v])=>row(b,c,'৳'+r2(v)));
- [...new Set(l.map(x=>x.d))].sort().reverse().forEach(day=>{const b=el(box,'','box'),a=l.filter(x=>x.d===day);row(b,day,sum(total(a)));a.forEach(x=>row(b,(x.t==='খরচ'?x.c:x.t)+': '+x.n,(SIGN[x.t]>0?'+':'−')+'৳'+x.a))});
+ [...new Set(l.map(x=>x.d))].sort().reverse().forEach(day=>{const b=el(box,'','box'),a=l.filter(x=>x.d===day);row(b,day,sum(total(a)));a.forEach(x=>row(b,(x.t==='খরচ'?x.c:x.t)+(x.n?': '+x.n:''),(SIGN[x.t]>0?'+':'−')+'৳'+x.a))});
 }
 function draw(){
  const list=d.list.filter(x=>!x.del),now=new Date(),people=new Map();
@@ -100,9 +100,9 @@ function draw(){
 }
 function begin(){if($('open').value!==''){d.open=Number($('open').value);changed()}}
 function setBudget(){d.budget=Number($('budget').value)||0;d.bt=Date.now();changed()}
-function add(){const n=$('note').value.trim(),a=Number($('amt').value);if(!n||!(a>0))return alert('বিবরণ বা নাম আর টাকা লিখুন');
+function add(){const n=$('note').value.trim(),a=Number($('amt').value);if(!(a>0))return alert('টাকার পরিমাণ লিখুন');if(!n&&$('type').value.startsWith('ধার'))return alert('কার সাথে, নাম লিখুন');
  d.list.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),d:today(),t:$('type').value,c:$('cat').value,n:n,a:a});$('note').value='';$('amt').value='';changed()}
-function undo(){const x=d.list.filter(x=>!x.del).pop();if(x&&confirm('মুছবেন: '+x.n+' ৳'+x.a+'?')){x.del=true;changed()}}
+function undo(){const x=d.list.filter(x=>!x.del).pop();if(x&&confirm('মুছবেন: '+(x.n||(x.t==='খরচ'?x.c:x.t))+' ৳'+x.a+'?')){x.del=true;changed()}}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;draw()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 form();draw();
