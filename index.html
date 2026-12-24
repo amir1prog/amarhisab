@@ -1,16 +1,17 @@
 <!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>আমার হিসাব</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#14213d">
-<style>body{font-family:sans-serif;margin:auto;max-width:520px;padding:14px;background:#eef3fb;color:#14213d}input,select,button{font-size:16px;width:100%;box-sizing:border-box;padding:11px;margin-bottom:8px;border:1px solid #b9cbe8;border-radius:6px;background:#fff;color:#14213d}button{background:#14213d;color:#fff}.box{background:#fff;padding:10px;border-radius:6px;margin-bottom:8px}.row{display:flex;justify-content:space-between;gap:8px}nav{display:flex;gap:4px}nav button{font-size:13px;padding:9px 2px;background:#fff;color:#14213d}nav button.on{background:#14213d;color:#fff}#warn{color:#b3261e;font-weight:bold}#photo{display:block;width:140px;height:140px;object-fit:cover;border-radius:50%;margin:8px auto}[hidden]{display:none!important}@keyframes spin{to{transform:rotate(360deg)}}</style></head><body>
-<h2 style="margin:0">আমার হিসাব</h2><small>A. H. Rakib</small><div id="who"></div>
+<style>body{font-family:sans-serif;margin:auto;max-width:520px;padding:14px;background:#eef3fb;color:#14213d}input,select,button{font-size:16px;width:100%;box-sizing:border-box;padding:11px;margin-bottom:8px;border:1px solid #b9cbe8;border-radius:6px;background:#fff;color:#14213d}button{background:#14213d;color:#fff}.box{background:#fff;padding:10px;border-radius:6px;margin-bottom:8px}.row{display:flex;justify-content:space-between;gap:8px}#warn{color:#b3261e;font-weight:bold}#photo{display:block;width:140px;height:140px;object-fit:cover;border-radius:50%;margin:8px auto}header{display:flex;gap:12px;align-items:center;background:#14213d;color:#fff;padding:14px;border-radius:16px;margin-bottom:12px}#hpic{width:60px;height:60px;border-radius:50%;object-fit:cover;background:#fff;border:2px solid #fff}header #who{font-size:18px;font-weight:bold;overflow-wrap:anywhere}#balbtn{width:auto;margin:6px 0 0;padding:6px 16px;background:#fff;color:#14213d;border-radius:20px;font-weight:bold}nav{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-radius:16px;padding:12px 4px;margin-bottom:12px}nav button{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;margin:0;padding:0 1px;background:none;color:#14213d;font-size:12px}nav button.on{background:none;color:#14213d;font-weight:bold}nav i{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:#eef3fb;font-style:normal;font-size:23px}nav button.on i{background:#14213d;box-shadow:0 0 0 3px #b9cbe8}[hidden]{display:none!important}@keyframes spin{to{transform:rotate(360deg)}}</style></head><body>
+<div id="title"><h2 style="margin:0">আমার হিসাব</h2><small>A. H. Rakib</small></div>
+<header id="head" hidden><img id="hpic" alt="" src="icon-192.png" referrerpolicy="no-referrer"><div><div id="who"></div><button id="balbtn">৳ <span id="bal"></span></button></div></header>
 <button id="install" hidden>অ্যাপ ইনস্টল করুন</button><p id="hint"></p>
 <div id="loading" hidden style="position:fixed;inset:0;background:#eef3fb;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px"><div style="width:48px;height:48px;border:5px solid #b9cbe8;border-top-color:#14213d;border-radius:50%;animation:spin 1s linear infinite"></div><p>আপনাকে অ্যাক্সেস দেওয়া হচ্ছে…</p></div>
 <div id="login"><p id="msg"></p><button onclick="signIn()">Sign in with Google</button></div>
 <div id="main" hidden>
-<div class="box" id="balbox">হাতে আছে: <b id="bal"></b><div id="warn"></div><small id="state"></small></div>
+<div><div id="warn"></div><small id="state"></small></div>
 <button onclick="signIn()">Google Sheet-এ জমা করুন</button>
 <div id="start"><input id="open" type="number" placeholder="এখন আপনার কাছে কত টাকা আছে?"><button onclick="begin()">শুরু করুন</button></div>
 <div id="app">
-<nav><button data-v="now">চলতি মাস</button><button data-v="prev">গত মাস</button><button data-v="year">পুরো বছর</button><button data-v="profile">প্রোফাইল</button><button data-v="about">অ্যাপ সম্পর্কে</button></nav>
+<nav><button data-v="now"><i>📅</i>চলতি মাস</button><button data-v="prev"><i>⏮️</i>গত মাস</button><button data-v="year"><i>📊</i>পুরো বছর</button><button data-v="profile"><i>👤</i>প্রোফাইল</button><button data-v="about"><i>ℹ️</i>অ্যাপ সম্পর্কে</button></nav>
 <div id="now">
 <select id="type" onchange="form()"><option>খরচ</option><option>আয়</option><option>ধার দিলাম</option><option>ধার নিলাম</option><option>ধার ফেরত পেলাম</option><option>ধার শোধ করলাম</option></select>
 <select id="cat"><option>বাজার</option><option>খাবার</option><option>যাতায়াত</option><option>বিল</option><option>পড়াশোনা</option><option>চিকিৎসা</option><option>অন্যান্য</option></select>
@@ -52,7 +53,7 @@ async function verify(){
   if(d.sid&&d.perm&&d.perm.email!==r.email){alert('আগে যে Gmail দিয়েছিলেন সেটা দিয়ে লগইন করুন।');return false}
   if(r.ok&&!d.sid){$('loading').hidden=false;await new Promise(f=>setTimeout(f,2000));$('loading').hidden=true}
   d.perm={email:r.email,key:r.key,ok:r.ok,t:Date.now()};
-  if(!d.custom)try{const u=await(await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}})).json();if(u.name)d.name=u.name}catch(e){}store();draw();return r.ok;
+  try{const u=await(await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}})).json();if(u.name&&!d.custom)d.name=u.name;d.pic=u.picture||''}catch(e){}store();draw();return r.ok;
  }catch(e){alert('অনুমতি যাচাই করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');return false}
 }
 async function check(){
@@ -101,7 +102,9 @@ function draw(){
  const open=!!d.sid&&allowed(),p=d.perm;$('login').hidden=open;$('main').hidden=!open;
  $('msg').textContent=!p?'অ্যাপ ব্যবহার করতে Google দিয়ে লগইন করুন। ':!p.ok?'আপনার অনুমতি বন্ধ আছে। A. H. Rakib-এর সাথে যোগাযোগ করুন: 01609891626':!allowed()?'৭ দিন যাচাই হয়নি। ইন্টারনেট চালু করে আবার খুলুন।':'অনুমতি আছে। লগইন করুন।';
  let bal=Number(d.open);list.forEach(x=>{bal+=SIGN[x.t]*x.a;if(x.t.startsWith('ধার')){const p=x.t==='ধার দিলাম'||x.t==='ধার শোধ করলাম';people.set(x.n,(people.get(x.n)||0)+(p?x.a:-x.a))}});
- $('bal').textContent=show?'৳'+r2(bal):'•••• (দেখতে চাপুন)';
+ $('bal').textContent=show?r2(bal):'ব্যালেন্স দেখুন';
+ $('head').hidden=!open;$('title').hidden=open;
+ const hp=localStorage.getItem('hisabPhoto')||d.pic||'icon-192.png',h=$('hpic');if(h.getAttribute('src')!==hp){h.onerror=()=>{h.onerror=null;h.src='icon-192.png'};h.src=hp}
  const pic=localStorage.getItem('hisabPhoto');$('upic').hidden=!pic;if(pic)$('upic').src=pic;
  $('who').textContent=d.name||'';$('umail').textContent=p?p.email:'';if(document.activeElement!==$('uname'))$('uname').value=d.name||'';
  $('profile').hidden=view!=='profile';$('start').hidden=d.open!==null;$('app').hidden=d.open===null;
@@ -121,7 +124,7 @@ function draw(){
   [...new Set(l.map(x=>x.d.slice(0,7)))].sort().reverse().forEach(k=>el(rep,k+': '+sum(total(l.filter(x=>x.d.startsWith(k)))),'box'));
  }
 }
-$('balbox').onclick=()=>{show=!show;clearTimeout(timer);if(show)timer=setTimeout(()=>{show=false;draw()},5000);draw()};
+$('balbtn').onclick=()=>{show=!show;clearTimeout(timer);if(show)timer=setTimeout(()=>{show=false;draw()},5000);draw()};
 function saveName(){const n=$('uname').value.trim();if(!n)return alert('নাম লিখুন');d.name=n;d.custom=true;store();draw();alert('নাম সেভ হয়েছে')}
 function savePic(input){const f=input.files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),m=Math.min(i.width,i.height);c.width=c.height=240;c.getContext('2d').drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,240,240);try{localStorage.setItem('hisabPhoto',c.toDataURL('image/jpeg',.8))}catch(e){alert('ছবি সেভ হয়নি')}URL.revokeObjectURL(i.src);draw()};i.src=URL.createObjectURL(f)}
 const ua=navigator.userAgent,app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
