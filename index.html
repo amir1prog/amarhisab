@@ -1,14 +1,15 @@
 <!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>আমার হিসাব</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#14213d">
 <style>body{font-family:sans-serif;margin:auto;max-width:520px;padding:14px;background:#eef3fb;color:#14213d}input,select,button{font-size:16px;width:100%;box-sizing:border-box;padding:11px;margin-bottom:8px;border:1px solid #b9cbe8;border-radius:6px;background:#fff;color:#14213d}button{background:#14213d;color:#fff}.box{background:#fff;padding:10px;border-radius:6px;margin-bottom:8px}.row{display:flex;justify-content:space-between;gap:8px}nav{display:flex;gap:4px}nav button{font-size:13px;padding:9px 2px;background:#fff;color:#14213d}nav button.on{background:#14213d;color:#fff}#warn{color:#b3261e;font-weight:bold}#photo{display:block;width:140px;height:140px;object-fit:cover;border-radius:50%;margin:8px auto}[hidden]{display:none!important}</style></head><body>
-<h2 style="margin:0">আমার হিসাব</h2><small>A. H. Rakib</small>
+<h2 style="margin:0">আমার হিসাব</h2><small>A. H. Rakib</small><div id="who"></div>
+<button id="install" hidden>অ্যাপ ইনস্টল করুন</button><p id="hint"></p>
 <div id="login"><p id="msg"></p><button onclick="signIn()">Sign in with Google</button></div>
 <div id="main" hidden>
-<div class="box">হাতে আছে: <b id="bal"></b><div id="warn"></div><small id="state"></small></div>
+<div class="box" id="balbox">হাতে আছে: <b id="bal"></b><div id="warn"></div><small id="state"></small></div>
 <button onclick="signIn()">Google Sheet-এ জমা করুন</button>
 <div id="start"><input id="open" type="number" placeholder="এখন আপনার কাছে কত টাকা আছে?"><button onclick="begin()">শুরু করুন</button></div>
 <div id="app">
-<nav><button data-v="now">চলতি মাস</button><button data-v="prev">গত মাস</button><button data-v="year">পুরো বছর</button><button data-v="about">অ্যাপ সম্পর্কে</button></nav>
+<nav><button data-v="now">চলতি মাস</button><button data-v="prev">গত মাস</button><button data-v="year">পুরো বছর</button><button data-v="profile">প্রোফাইল</button><button data-v="about">অ্যাপ সম্পর্কে</button></nav>
 <div id="now">
 <select id="type" onchange="form()"><option>খরচ</option><option>আয়</option><option>ধার দিলাম</option><option>ধার নিলাম</option><option>ধার ফেরত পেলাম</option><option>ধার শোধ করলাম</option></select>
 <select id="cat"><option>বাজার</option><option>খাবার</option><option>যাতায়াত</option><option>বিল</option><option>পড়াশোনা</option><option>চিকিৎসা</option><option>অন্যান্য</option></select>
@@ -17,6 +18,8 @@
 <h3>মাসিক বাজেট</h3><input id="budget" type="number" placeholder="এই মাসে সর্বোচ্চ কত খরচ?" onchange="setBudget()">
 <button onclick="undo()">শেষ লেখাটি মুছুন</button></div>
 <select id="yr" onchange="draw()"></select><div id="report"></div>
+<div id="profile" class="box"><img id="upic" alt="আপনার ছবি" style="display:block;width:110px;height:110px;object-fit:cover;border-radius:50%;margin:8px auto"><p>Gmail: <b id="umail"></b></p>
+<label>আপনার নাম</label><input id="uname" maxlength="40"><button onclick="saveName()">নাম সেভ করুন</button><label>ছবি দিন বা বদলান</label><input type="file" accept="image/*" onchange="savePic(this)"></div>
 <div id="about"><img id="photo" src="photo.jpg" alt="A. H. Rakib" onerror="this.hidden=true"><h3>A. H. Rakib</h3>
 <p>আসসালামু আলাইকুম। প্রতিদিনের আয়-খরচের হিসাব যেন সবাই সহজে রাখতে পারে, সেই ভাবনা থেকে এই অ্যাপ। অনেক দিনের চিন্তা, পরিশ্রম আর চেষ্টায় আমি এটি তৈরি করেছি।</p>
 <h4>আপনার সহযোগিতা</h4><p>অ্যাপটি এখন আপনাদের জন্য ফ্রি। তবে একে আরও ভালো করা, চালিয়ে নেওয়া আর প্লে স্টোরে প্রকাশ করার পেছনে সময় ও খরচ আছে। অ্যাপটি কাজে লাগলে আপনার সামর্থ্য অনুযায়ী কিছু সহযোগিতা করতে পারেন। এটা সম্পূর্ণ আপনার ইচ্ছা, না দিলেও অ্যাপ ব্যবহারে কোনো বাধা নেই।</p>
@@ -27,7 +30,7 @@
 const API='https://script.google.com/macros/s/AKfycbyj-7fuWM6oySv_HLEb5QbklmdXQTmOefPuv_J7uIKfur12aURAT-WJ8wps2z6Rii5nzw/exec';
 const CID='650963972926-l6dhrmprpj0drk6b4tkg560qg2akpp65.apps.googleusercontent.com',NAME='আমার হিসাব (Amar Hisab)';
 const $=i=>document.getElementById(i);
-let d={open:null,budget:0,bt:0,sid:'',dirty:false,list:[]},view='now',client,token='',exp=0,busy=false;
+let d={open:null,budget:0,bt:0,sid:'',dirty:false,list:[]},view='now',client,token='',exp=0,busy=false,show=false,timer,prompt_;
 try{d=JSON.parse(localStorage.getItem('hisab2'))||d}catch(e){}
 const SIGN={'খরচ':-1,'আয়':1,'ধার দিলাম':-1,'ধার নিলাম':1,'ধার ফেরত পেলাম':1,'ধার শোধ করলাম':-1};
 const el=(p,t,c)=>{const e=document.createElement('div');e.textContent=t;e.className=c||'';p.appendChild(e);return e};
@@ -46,7 +49,8 @@ function allowed(){const p=d.perm,a=p?Date.now()-p.t:0;return !!p&&p.ok&&a<7*864
 async function verify(){
  try{const r=await ask({token});if(r.error)throw 0;
   if(d.sid&&d.perm&&d.perm.email!==r.email){alert('আগে যে Gmail দিয়েছিলেন সেটা দিয়ে লগইন করুন।');return false}
-  d.perm={email:r.email,key:r.key,ok:r.ok,t:Date.now()};store();draw();return r.ok;
+  d.perm={email:r.email,key:r.key,ok:r.ok,t:Date.now()};
+  if(!d.custom)try{const u=await(await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}})).json();if(u.name)d.name=u.name}catch(e){}store();draw();return r.ok;
  }catch(e){alert('অনুমতি যাচাই করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');return false}
 }
 async function check(){
@@ -93,16 +97,19 @@ function month(box,key,list){
 function draw(){
  const list=d.list.filter(x=>!x.del),now=new Date(),people=new Map();
  const open=!!d.sid&&allowed(),p=d.perm;$('login').hidden=open;$('main').hidden=!open;
- $('msg').textContent=!p?'অ্যাপ ব্যবহার করতে Google দিয়ে লগইন করুন। অনুমতির অনুরোধ A. H. Rakib-এর কাছে যাবে।':!p.ok?'অনুমতি নেই। অনুরোধ জমা আছে, A. H. Rakib অনুমতি দিলে আবার লগইন করুন।':!allowed()?'৭ দিন যাচাই হয়নি। ইন্টারনেট চালু করে আবার খুলুন।':'অনুমতি আছে। লগইন করুন।';
+ $('msg').textContent=!p?'অ্যাপ ব্যবহার করতে Google দিয়ে লগইন করুন। ':!p.ok?'আপনার অনুমতি বন্ধ আছে। A. H. Rakib-এর সাথে যোগাযোগ করুন: 01609891626':!allowed()?'৭ দিন যাচাই হয়নি। ইন্টারনেট চালু করে আবার খুলুন।':'অনুমতি আছে। লগইন করুন।';
  let bal=Number(d.open);list.forEach(x=>{bal+=SIGN[x.t]*x.a;if(x.t.startsWith('ধার')){const p=x.t==='ধার দিলাম'||x.t==='ধার শোধ করলাম';people.set(x.n,(people.get(x.n)||0)+(p?x.a:-x.a))}});
- $('bal').textContent='৳'+r2(bal);$('start').hidden=d.open!==null;$('app').hidden=d.open===null;
+ $('bal').textContent=show?'৳'+r2(bal):'•••• (দেখতে চাপুন)';
+ const pic=localStorage.getItem('hisabPhoto');$('upic').hidden=!pic;if(pic)$('upic').src=pic;
+ $('who').textContent=d.name||'';$('umail').textContent=p?p.email:'';if(document.activeElement!==$('uname'))$('uname').value=d.name||'';
+ $('profile').hidden=view!=='profile';$('start').hidden=d.open!==null;$('app').hidden=d.open===null;
  $('debts').innerHTML='';people.forEach((v,n)=>{v=r2(v);if(v)el($('debts'),n+(v>0?': আপনি পাবেন ৳':': আপনি দেবেন ৳')+Math.abs(v),'box')});
  if(!$('debts').firstChild)el($('debts'),'কোনো বাকি নেই','box');
  const spent=total(list.filter(x=>x.d.startsWith(ym(now)))).e;$('budget').value=d.budget||'';
  $('warn').textContent=!d.budget?'':spent>d.budget?'বাজেট পার হয়ে গেছে!':spent>=d.budget*.8?'সাবধান, বাজেটের ৮০% খরচ হয়ে গেছে':'';
  document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.v===view?'on':'');
  $('now').hidden=view!=='now';$('about').hidden=view!=='about';$('yr').hidden=view!=='year';
- const rep=$('report');rep.innerHTML='';rep.hidden=view==='about';
+ const rep=$('report');rep.innerHTML='';rep.hidden=view==='about'||view==='profile';
  if(view==='now')month(rep,ym(now),list);
  if(view==='prev')month(rep,ym(new Date(now.getFullYear(),now.getMonth()-1,1)),list);
  if(view==='year'){
@@ -112,6 +119,15 @@ function draw(){
   [...new Set(l.map(x=>x.d.slice(0,7)))].sort().reverse().forEach(k=>el(rep,k+': '+sum(total(l.filter(x=>x.d.startsWith(k)))),'box'));
  }
 }
+$('balbox').onclick=()=>{show=!show;clearTimeout(timer);if(show)timer=setTimeout(()=>{show=false;draw()},5000);draw()};
+function saveName(){const n=$('uname').value.trim();if(!n)return alert('নাম লিখুন');d.name=n;d.custom=true;store();draw();alert('নাম সেভ হয়েছে')}
+function savePic(input){const f=input.files[0];if(!f)return;const i=new Image();i.onload=()=>{const c=document.createElement('canvas'),m=Math.min(i.width,i.height);c.width=c.height=240;c.getContext('2d').drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,240,240);try{localStorage.setItem('hisabPhoto',c.toDataURL('image/jpeg',.8))}catch(e){alert('ছবি সেভ হয়নি')}URL.revokeObjectURL(i.src);draw()};i.src=URL.createObjectURL(f)}
+const ua=navigator.userAgent,app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(/FBAN|FBAV|Instagram|; wv\)/.test(ua))$('hint').textContent='লগইন ও ইনস্টল করতে লিংকটা Chrome ব্রাউজারে খুলুন (⋮ → Open in browser)।';
+else if(!app&&/iPhone|iPad/.test(ua))$('hint').textContent='ইনস্টল করতে Safari-র Share → Add to Home Screen চাপুন।';
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e;$('install').hidden=false});
+addEventListener('appinstalled',()=>$('install').hidden=true);
+$('install').onclick=()=>{if(prompt_){prompt_.prompt();prompt_=null;$('install').hidden=true}};
 function begin(){if($('open').value!==''){d.open=Number($('open').value);changed()}}
 function setBudget(){d.budget=Number($('budget').value)||0;d.bt=Date.now();changed()}
 function add(){const n=$('note').value.trim(),a=Number($('amt').value);if(!(a>0))return alert('টাকার পরিমাণ লিখুন');if(!n&&$('type').value.startsWith('ধার'))return alert('কার সাথে, নাম লিখুন');
