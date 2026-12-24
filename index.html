@@ -2,7 +2,7 @@
 <title>আমার হিসাব</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#14213d">
 <style>body{font-family:sans-serif;margin:auto;max-width:520px;padding:14px;background:#eef3fb;color:#14213d}input,select,button{font-size:16px;width:100%;box-sizing:border-box;padding:11px;margin-bottom:8px;border:1px solid #b9cbe8;border-radius:6px;background:#fff;color:#14213d}button{background:#14213d;color:#fff}.box{background:#fff;padding:10px;border-radius:6px;margin-bottom:8px}.row{display:flex;justify-content:space-between;gap:8px}nav{display:flex;gap:4px}nav button{font-size:13px;padding:9px 2px;background:#fff;color:#14213d}nav button.on{background:#14213d;color:#fff}#warn{color:#b3261e;font-weight:bold}#photo{display:block;width:140px;height:140px;object-fit:cover;border-radius:50%;margin:8px auto}[hidden]{display:none!important}</style></head><body>
 <h2 style="margin:0">আমার হিসাব</h2><small>A. H. Rakib</small>
-<div id="login"><p>হিসাব আপনার নিজের Google Sheet-এ রাখতে লগইন করুন।</p><button onclick="signIn()">Sign in with Google</button></div>
+<div id="login"><p id="msg"></p><button onclick="signIn()">Sign in with Google</button></div>
 <div id="main" hidden>
 <div class="box">হাতে আছে: <b id="bal"></b><div id="warn"></div><small id="state"></small></div>
 <button onclick="signIn()">Google Sheet-এ জমা করুন</button>
@@ -24,6 +24,7 @@
 </div></div>
 <script src="https://accounts.google.com/gsi/client" async></script>
 <script>
+const API='https://script.google.com/macros/s/AKfycbyj-7fuWM6oySv_HLEb5QbklmdXQTmOefPuv_J7uIKfur12aURAT-WJ8wps2z6Rii5nzw/exec';
 const CID='650963972926-l6dhrmprpj0drk6b4tkg560qg2akpp65.apps.googleusercontent.com',NAME='আমার হিসাব (Amar Hisab)';
 const $=i=>document.getElementById(i);
 let d={open:null,budget:0,bt:0,sid:'',dirty:false,list:[]},view='now',client,token='',exp=0,busy=false;
@@ -34,11 +35,23 @@ const row=(p,a,b)=>{const r=el(p,'','row');el(r,a);el(r,b)};
 const r2=n=>Math.round(n*100)/100,ym=t=>t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2);
 const today=()=>{const t=new Date();return ym(t)+'-'+('0'+t.getDate()).slice(-2)};
 const store=()=>localStorage.setItem('hisab2',JSON.stringify(d));
-function changed(){d.dirty=true;store();draw();if(token&&Date.now()<exp)sync()}
+function changed(){d.dirty=true;store();draw();if(allowed()&&token&&Date.now()<exp)sync()}
 function signIn(){
  if(!window.google)return alert('ইন্টারনেট চালু করে পেজটি আবার খুলুন');
- client=client||google.accounts.oauth2.initTokenClient({client_id:CID,scope:'https://www.googleapis.com/auth/drive.file',callback:r=>{if(r.error)return alert('লগইন হয়নি');token=r.access_token;exp=Date.now()+(r.expires_in-60)*1000;sync()}});
+ client=client||google.accounts.oauth2.initTokenClient({client_id:CID,scope:'openid email profile https://www.googleapis.com/auth/drive.file',callback:r=>{if(r.error)return alert('লগইন হয়নি');token=r.access_token;exp=Date.now()+(r.expires_in-60)*1000;verify().then(ok=>{if(ok)sync()})}});
  client.requestAccessToken();
+}
+const ask=async b=>(await fetch(API,{method:'POST',body:JSON.stringify(b)})).json();
+function allowed(){const p=d.perm,a=p?Date.now()-p.t:0;return !!p&&p.ok&&a<7*864e5&&a>-864e5}
+async function verify(){
+ try{const r=await ask({token});if(r.error)throw 0;
+  if(d.sid&&d.perm&&d.perm.email!==r.email){alert('আগে যে Gmail দিয়েছিলেন সেটা দিয়ে লগইন করুন।');return false}
+  d.perm={email:r.email,key:r.key,ok:r.ok,t:Date.now()};store();draw();return r.ok;
+ }catch(e){alert('অনুমতি যাচাই করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');return false}
+}
+async function check(){
+ if(!d.perm||!navigator.onLine)return;
+ try{const r=await ask({key:d.perm.key});if(typeof r.ok==='boolean'){d.perm.ok=r.ok;d.perm.t=Date.now();store();draw()}}catch(e){}
 }
 async function api(url,method,body){
  const r=await fetch(url,{method:method||'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
@@ -51,7 +64,7 @@ async function sync(){
   const q=encodeURIComponent(`name='${NAME}' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false`);
   const found=(await api('https://www.googleapis.com/drive/v3/files?orderBy=createdTime&q='+q)).files;
   let id=found.length?found[0].id:'';
-  if(d.sid&&!found.some(f=>f.id===d.sid)){alert('আগের শিট পাওয়া যায়নি। আগে যে Gmail দিয়েছিলেন সেটা দিয়ে লগইন করুন।');throw new Error('sheet')}
+  if(d.sid&&!found.some(f=>f.id===d.sid)){delete d.perm;store();alert('আগের শিট পাওয়া যায়নি। আগে যে Gmail দিয়েছিলেন সেটা দিয়ে লগইন করুন।');throw new Error('sheet')}
   if(d.sid)id=d.sid;
   if(!id)id=(await api(S,'POST',{properties:{title:NAME},sheets:[{properties:{title:'data'}}]})).spreadsheetId;
   const rows=(await api(`${S}/${id}/values/data?valueRenderOption=UNFORMATTED_VALUE`)).values||[];
@@ -79,7 +92,8 @@ function month(box,key,list){
 }
 function draw(){
  const list=d.list.filter(x=>!x.del),now=new Date(),people=new Map();
- $('login').hidden=!!d.sid;$('main').hidden=!d.sid;
+ const open=!!d.sid&&allowed(),p=d.perm;$('login').hidden=open;$('main').hidden=!open;
+ $('msg').textContent=!p?'অ্যাপ ব্যবহার করতে Google দিয়ে লগইন করুন। অনুমতির অনুরোধ A. H. Rakib-এর কাছে যাবে।':!p.ok?'অনুমতি নেই। অনুরোধ জমা আছে, A. H. Rakib অনুমতি দিলে আবার লগইন করুন।':!allowed()?'৭ দিন যাচাই হয়নি। ইন্টারনেট চালু করে আবার খুলুন।':'অনুমতি আছে। লগইন করুন।';
  let bal=Number(d.open);list.forEach(x=>{bal+=SIGN[x.t]*x.a;if(x.t.startsWith('ধার')){const p=x.t==='ধার দিলাম'||x.t==='ধার শোধ করলাম';people.set(x.n,(people.get(x.n)||0)+(p?x.a:-x.a))}});
  $('bal').textContent='৳'+r2(bal);$('start').hidden=d.open!==null;$('app').hidden=d.open===null;
  $('debts').innerHTML='';people.forEach((v,n)=>{v=r2(v);if(v)el($('debts'),n+(v>0?': আপনি পাবেন ৳':': আপনি দেবেন ৳')+Math.abs(v),'box')});
@@ -105,5 +119,6 @@ function add(){const n=$('note').value.trim(),a=Number($('amt').value);if(!(a>0)
 function undo(){const x=d.list.filter(x=>!x.del).pop();if(x&&confirm('মুছবেন: '+(x.n||(x.t==='খরচ'?x.c:x.t))+' ৳'+x.a+'?')){x.del=true;changed()}}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{view=b.dataset.v;draw()});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-form();draw();
+form();draw();check();
+window.addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 </script></body></html>
