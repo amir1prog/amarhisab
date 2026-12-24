@@ -1,8 +1,9 @@
 <!DOCTYPE html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>আমার হিসাব</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#14213d">
-<style>body{font-family:sans-serif;margin:auto;max-width:520px;padding:14px;background:#eef3fb;color:#14213d}input,select,button{font-size:16px;width:100%;box-sizing:border-box;padding:11px;margin-bottom:8px;border:1px solid #b9cbe8;border-radius:6px;background:#fff;color:#14213d}button{background:#14213d;color:#fff}.box{background:#fff;padding:10px;border-radius:6px;margin-bottom:8px}.row{display:flex;justify-content:space-between;gap:8px}nav{display:flex;gap:4px}nav button{font-size:13px;padding:9px 2px;background:#fff;color:#14213d}nav button.on{background:#14213d;color:#fff}#warn{color:#b3261e;font-weight:bold}#photo{display:block;width:140px;height:140px;object-fit:cover;border-radius:50%;margin:8px auto}[hidden]{display:none!important}</style></head><body>
+<style>body{font-family:sans-serif;margin:auto;max-width:520px;padding:14px;background:#eef3fb;color:#14213d}input,select,button{font-size:16px;width:100%;box-sizing:border-box;padding:11px;margin-bottom:8px;border:1px solid #b9cbe8;border-radius:6px;background:#fff;color:#14213d}button{background:#14213d;color:#fff}.box{background:#fff;padding:10px;border-radius:6px;margin-bottom:8px}.row{display:flex;justify-content:space-between;gap:8px}nav{display:flex;gap:4px}nav button{font-size:13px;padding:9px 2px;background:#fff;color:#14213d}nav button.on{background:#14213d;color:#fff}#warn{color:#b3261e;font-weight:bold}#photo{display:block;width:140px;height:140px;object-fit:cover;border-radius:50%;margin:8px auto}[hidden]{display:none!important}@keyframes spin{to{transform:rotate(360deg)}}</style></head><body>
 <h2 style="margin:0">আমার হিসাব</h2><small>A. H. Rakib</small><div id="who"></div>
 <button id="install" hidden>অ্যাপ ইনস্টল করুন</button><p id="hint"></p>
+<div id="loading" hidden style="position:fixed;inset:0;background:#eef3fb;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px"><div style="width:48px;height:48px;border:5px solid #b9cbe8;border-top-color:#14213d;border-radius:50%;animation:spin 1s linear infinite"></div><p>আপনাকে অ্যাক্সেস দেওয়া হচ্ছে…</p></div>
 <div id="login"><p id="msg"></p><button onclick="signIn()">Sign in with Google</button></div>
 <div id="main" hidden>
 <div class="box" id="balbox">হাতে আছে: <b id="bal"></b><div id="warn"></div><small id="state"></small></div>
@@ -49,6 +50,7 @@ function allowed(){const p=d.perm,a=p?Date.now()-p.t:0;return !!p&&p.ok&&a<7*864
 async function verify(){
  try{const r=await ask({token});if(r.error)throw 0;
   if(d.sid&&d.perm&&d.perm.email!==r.email){alert('আগে যে Gmail দিয়েছিলেন সেটা দিয়ে লগইন করুন।');return false}
+  if(r.ok&&!d.sid){$('loading').hidden=false;await new Promise(f=>setTimeout(f,2000));$('loading').hidden=true}
   d.perm={email:r.email,key:r.key,ok:r.ok,t:Date.now()};
   if(!d.custom)try{const u=await(await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+token}})).json();if(u.name)d.name=u.name}catch(e){}store();draw();return r.ok;
  }catch(e){alert('অনুমতি যাচাই করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।');return false}
