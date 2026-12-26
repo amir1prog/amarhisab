@@ -5,7 +5,7 @@
 <header id="head" hidden><img id="hpic" alt="" src="icon-192.png" referrerpolicy="no-referrer"><div><div id="who"></div><button id="balbtn">৳ <span id="bal"></span></button></div><small style="margin-left:auto;text-align:center;white-space:nowrap"><button id="share" aria-label="Share app" title="Share app" style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;margin:0 auto 4px;border-radius:50%;background:#fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="#14213d" stroke="#14213d" stroke-width="2"><path d="M6 12L18 5M6 12L18 19" fill="none"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/></svg></button>App Owner<br><b style="font-size:15px">A. H. Rakib</b></small></header>
 <button id="install" hidden>অ্যাপ ইনস্টল করুন</button><p id="hint"></p>
 <div id="loading" hidden style="position:fixed;inset:0;background:#eef3fb;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px"><div style="width:48px;height:48px;border:5px solid #b9cbe8;border-top-color:#14213d;border-radius:50%;animation:spin 1s linear infinite"></div><p>আপনাকে অ্যাক্সেস দেওয়া হচ্ছে…</p></div>
-<div id="login"><p id="msg"></p><button onclick="signIn()">Sign in with Google</button></div>
+<div id="login"><p id="msg"></p><button onclick="signIn()">Sign in with Google</button><p id="lerr" style="color:#b3261e;font-weight:bold"></p></div>
 <div id="main" hidden>
 <div><div id="warn"></div><small id="state"></small></div>
 <button onclick="signIn()">Google Sheet-এ জমা করুন</button>
@@ -43,7 +43,9 @@ const store=()=>localStorage.setItem('hisab2',JSON.stringify(d));
 function changed(){d.dirty=true;store();draw();if(allowed()&&token&&Date.now()<exp)sync()}
 function signIn(){
  if(!window.google)return alert('ইন্টারনেট চালু করে পেজটি আবার খুলুন');
- client=client||google.accounts.oauth2.initTokenClient({client_id:CID,scope:'openid email profile https://www.googleapis.com/auth/drive.file',callback:r=>{if(r.error)return alert('লগইন হয়নি');token=r.access_token;exp=Date.now()+(r.expires_in-60)*1000;verify().then(ok=>{if(ok)sync()})}});
+ client=client||google.accounts.oauth2.initTokenClient({client_id:CID,scope:'openid email profile https://www.googleapis.com/auth/drive.file',callback:r=>{if(r.error)return alert('লগইন হয়নি');
+ if(!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/drive.file')){$('lerr').textContent='Google Drive-এর অনুমতি দেওয়া হয়নি। আবার Sign in চাপুন, তারপর Drive-এর বক্সে টিক দিন (বা Select all)।';return}
+ $('lerr').textContent='';token=r.access_token;exp=Date.now()+(r.expires_in-60)*1000;verify().then(ok=>{if(ok)sync()})}});
  client.requestAccessToken();
 }
 const ask=async b=>(await fetch(API,{method:'POST',body:JSON.stringify(b)})).json();
@@ -62,11 +64,11 @@ async function check(){
 }
 async function api(url,method,body){
  const r=await fetch(url,{method:method||'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
- if(!r.ok)throw new Error(r.status);return r.json();
+ if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error(r.status+' '+m)}return r.json();
 }
 const S='https://sheets.googleapis.com/v4/spreadsheets';
 async function sync(){
- if(busy)return;busy=true;$('state').textContent='জমা হচ্ছে…';let again=false;
+ if(busy)return;busy=true;if(!d.sid)$('loading').hidden=false;$('state').textContent='জমা হচ্ছে…';let again=false;
  try{
   const q=encodeURIComponent(`name='${NAME}' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false`);
   const found=(await api('https://www.googleapis.com/drive/v3/files?orderBy=createdTime&q='+q)).files;
@@ -86,7 +88,8 @@ async function sync(){
   const out=[['শুরুর টাকা',d.open===null?'':d.open,'বাজেট',d.budget,'সময়',d.bt],['তারিখ','ধরন','খাত','বিবরণ','টাকা','অবস্থা','আইডি'],...d.list.map(x=>[x.d,x.t,x.c,x.n,x.a,x.del?'মোছা':'',x.id])];
   await api(`${S}/${id}/values/data!A1?valueInputOption=RAW`,'PUT',{values:out});
   again=d.dirty;$('state').textContent='Google Sheet-এ জমা হয়েছে';
- }catch(e){d.dirty=true;store();$('state').textContent='জমা হয়নি, ফোনে রাখা আছে। আবার চেষ্টা করুন।'}
+ }catch(e){d.dirty=true;store();$('state').textContent='জমা হয়নি, ফোনে রাখা আছে। আবার চেষ্টা করুন।';if(!d.sid)$('lerr').textContent='শিট তৈরি হয়নি। ইন্টারনেট দেখে আবার Sign in চাপুন। না হলে এই লেখার স্ক্রিনশট পাঠান: '+e.message}
+ $('loading').hidden=true;
  busy=false;draw();if(again)sync();
 }
 function form(){const t=$('type').value;$('cat').hidden=t!=='খরচ';$('note').placeholder=t.startsWith('ধার')?'কার সাথে? (নাম)':'কিসের জন্য? (না লিখলেও হবে)'}
