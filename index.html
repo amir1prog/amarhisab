@@ -101,7 +101,8 @@ const sum=o=>'আয় ৳'+r2(o.i)+' | খরচ ৳'+r2(o.e);
 function month(box,key,list){
  const l=list.filter(x=>x.d.startsWith(key)),m=total(l),b=el(box,'','box');el(b,key+': '+sum(m));
  Object.entries(m.c).forEach(([c,v])=>row(b,c,'৳'+r2(v)));
- [...new Set(l.map(x=>x.d))].sort().reverse().forEach(day=>{const b=el(box,'','box'),a=l.filter(x=>x.d===day);row(b,day,sum(total(a)));a.forEach(x=>row(b,(x.t==='খরচ'?x.c:x.t)+(x.n?': '+x.n:''),(SIGN[x.t]>0?'+':'−')+'৳'+x.a))});
+ [...new Set(l.map(x=>x.d))].sort().reverse().forEach(day=>{const b=el(box,'','box'),a=l.filter(x=>x.d===day);const t=total(a),net=r2(t.i-t.e);row(b,day===today()?'আজ, '+day:day,sum(t));
+  if(t.i||t.e){const n=el(b,(day===today()?'আজ ':'দিনের হিসাব ')+(net<0?'−৳':'+৳')+Math.abs(net));n.style.cssText='text-align:right;font-weight:bold'+(t.i?';color:'+(net<0?'#b3261e':'#1b7f3b'):'')}a.forEach(x=>row(b,(x.t==='খরচ'?x.c:x.t)+(x.n?': '+x.n:''),(SIGN[x.t]>0?'+':'−')+'৳'+x.a))});
 }
 function draw(){
  const list=d.list.filter(x=>!x.del),now=new Date(),people=new Map();
@@ -117,7 +118,9 @@ function draw(){
  $('debts').innerHTML='';people.forEach((v,n)=>{v=r2(v);if(v)el($('debts'),n+(v>0?': আপনি পাবেন ৳':': আপনি দেবেন ৳')+Math.abs(v),'box')});
  if(!$('debts').firstChild)el($('debts'),'কোনো বাকি নেই','box');
  const spent=total(list.filter(x=>x.d.startsWith(ym(now)))).e;$('budget').value=d.budget||'';
- $('warn').textContent=!d.budget?'':spent>d.budget?'বাজেট পার হয়ে গেছে!':spent>=d.budget*.8?'সাবধান, বাজেটের ৮০% খরচ হয়ে গেছে':'';
+ const B=Number(d.budget),left=r2(B-spent),used='৳'+B+'-এর মধ্যে ৳'+r2(spent)+' খরচ',w=$('warn');
+ w.textContent=!B?'':left<0?'বাজেট পার হয়ে গেছে! '+used+', বেশি ৳'+(-left):(spent>=B*.8?'সাবধান! ':'')+used+', বাকি ৳'+left;
+ w.style.color=left<0?'#b3261e':spent>=B*.8?'#b45f06':'#14213d';w.style.marginBottom=B?'8px':'0';
  document.querySelectorAll('nav button').forEach(b=>b.className=b.dataset.v===view?'on':'');
  $('now').hidden=view!=='now';$('about').hidden=view!=='about';$('yr').hidden=view!=='year';
  const rep=$('report');rep.innerHTML='';rep.hidden=view==='about'||view==='profile';
